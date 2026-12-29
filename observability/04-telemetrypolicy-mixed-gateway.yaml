@@ -1,0 +1,20 @@
+# Use INSTEAD of 04-telemetrypolicy.yaml when the Gateway also has rate-limited
+# routes WITHOUT an AuthPolicy, or routes that allow anonymous access. On those
+# routes the plain expression cannot be evaluated, and the rate limit check is
+# then skipped. Here such calls are counted as "anonymous".
+# Checked against the upstream filter code (wasm-shim v0.15.1), not a cluster.
+apiVersion: extensions.kuadrant.io/v1alpha1
+kind: TelemetryPolicy
+metadata:
+  name: api-usage
+  namespace: openshift-ingress
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: external
+  metrics:
+    default:
+      labels:
+        user: 'auth != null && auth.identity != null && auth.identity.userid != null ? auth.identity.userid : "anonymous"'
+        method: request.method

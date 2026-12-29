@@ -1,0 +1,26 @@
+# Option B: OpenID Connect tokens. Use this INSTEAD of 02-identity-apikey.yaml.
+# Replace the issuer URL. preferred_username is a Keycloak claim; use sub or
+# azp (the client) if that is the "user" you want to report on.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: toystore
+  namespace: toystore
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: toystore
+  rules:
+    authentication:
+      "keycloak-users":
+        jwt:
+          issuerUrl: https://keycloak.example.com/realms/demo
+    response:
+      success:
+        filters:
+          "identity":
+            json:
+              properties:
+                "userid":
+                  selector: auth.identity.preferred_username

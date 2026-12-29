@@ -1,0 +1,20 @@
+# Every authenticated call must pass through a rate limit check, because
+# Limitador is the component that counts. The limit is deliberately high so
+# that it counts without throttling. Set it to a real quota if you want one.
+apiVersion: kuadrant.io/v1
+kind: RateLimitPolicy
+metadata:
+  name: toystore
+  namespace: toystore
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: toystore
+  limits:
+    "per-user":            # no "when": a limit that is skipped is not counted
+      rates:
+      - limit: 100000
+        window: 1m
+      counters:
+      - expression: auth.identity.userid   # makes the check run after auth

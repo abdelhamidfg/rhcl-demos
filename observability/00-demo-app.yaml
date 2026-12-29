@@ -1,0 +1,86 @@
+# Demo only: a Gateway on the built-in OpenShift class, a sample API, a route.
+# Replace api.toystore.example.com. The Gateway is HTTP to keep the demo short;
+# add a TLS listener for anything real. Skip this file if you have a route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: external
+  namespace: openshift-ingress
+  labels:
+    kuadrant.io/gateway: "true"
+spec:
+  gatewayClassName: openshift-default
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: toystore
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toystore
+  namespace: toystore
+  labels:
+    app: toystore
+spec:
+  selector:
+    matchLabels:
+      app: toystore
+  template:
+    metadata:
+      labels:
+        app: toystore
+    spec:
+      containers:
+      - name: toystore
+        image: quay.io/kuadrant/authorino-examples:talker-api
+        env:
+        - name: PORT
+          value: "3000"
+        ports:
+        - containerPort: 3000
+          name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: toystore
+  namespace: toystore
+spec:
+  selector:
+    app: toystore
+  ports:
+  - name: http
+    port: 80
+    targetPort: 3000
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: toystore
+  namespace: toystore
+  labels:            # used by the ready-made Kuadrant dashboards
+    service: toystore
+    deployment: toystore
+spec:
+  parentRefs:
+  - name: external
+    namespace: openshift-ingress
+  hostnames:
+  - api.toystore.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: toystore
+      port: 80

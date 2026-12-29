@@ -1,0 +1,27 @@
+# 1. Turn on scraping. Namespace: where your Kuadrant CR lives.
+apiVersion: kuadrant.io/v1beta1
+kind: Kuadrant
+metadata:
+  name: kuadrant
+  namespace: kuadrant-system
+spec:
+  observability:
+    enable: true
+---
+# 2. Keep user-workload metrics longer than the 24-hour default.
+#    MERGE this into your existing ConfigMap if there is one: applying it
+#    replaces data.config.yaml. Size the volume for your own traffic.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-workload-monitoring-config
+  namespace: openshift-user-workload-monitoring
+data:
+  config.yaml: |
+    prometheus:
+      retention: 30d
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 40Gi

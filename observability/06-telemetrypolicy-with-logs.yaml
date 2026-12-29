@@ -1,0 +1,29 @@
+# Optional, 1.5 only. Use INSTEAD of 04-telemetrypolicy.yaml to also write one
+# named log line per request. First allow custom fields on Authorino:
+#   oc patch authorino authorino -n kuadrant-system --type merge \
+#     -p '{"spec":{"enableLoggingFields":true}}'
+# Log fields are read by Authorino, which sees the raw identity (here the API
+# key Secret), so the expression differs from the metric label.
+# For JWTs use: auth.identity.preferred_username
+apiVersion: extensions.kuadrant.io/v1alpha1
+kind: TelemetryPolicy
+metadata:
+  name: api-usage
+  namespace: openshift-ingress
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: external
+  metrics:
+    default:
+      labels:
+        user: auth.identity.userid
+        method: request.method
+  logging:
+    default:
+      fields:
+        user: auth.identity.metadata.annotations["secret.kuadrant.io/user-id"]
+        api: request.host
+        method: request.method
+        path: request.url_path

@@ -1,0 +1,15 @@
+# Hourly totals, so that long time ranges stay fast in Grafana.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: api-usage
+  namespace: kuadrant-system
+spec:
+  groups:
+  - name: api-usage
+    interval: 1m
+    rules:
+    - record: api_user:authorized_calls:increase1h
+      expr: sum by (limitador_namespace, user) (increase(authorized_calls{user!=""}[1h]))
+    - record: api_user:limited_calls:increase1h
+      expr: sum by (limitador_namespace, user) (increase(limited_calls{user!=""}[1h]))

@@ -1,0 +1,18 @@
+# Adds "user" and "method" to the Limitador counters.
+# targetRef must be a Gateway, in the Gateway's own namespace.
+# To change labels later: delete this policy and apply it again.
+apiVersion: extensions.kuadrant.io/v1alpha1
+kind: TelemetryPolicy
+metadata:
+  name: api-usage
+  namespace: openshift-ingress
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: external
+  metrics:
+    default:
+      labels:
+        user: auth.identity.userid
+        method: request.method
