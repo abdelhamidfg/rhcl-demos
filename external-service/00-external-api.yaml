@@ -1,0 +1,56 @@
+# Publishes an API that runs outside OpenShift through an existing Gateway.
+# Skip this file if you already have these three resources.
+# Assumes a Gateway "ingress" in gateway-system with gatewayClassName istio
+# (OpenShift Service Mesh 3) and an HTTP listener.
+# Replace api.external.example.com with the host name your consumers will use.
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry              # registers the outside host
+metadata:
+  name: backend-api
+  namespace: gateway-system
+spec:
+  hosts:
+  - echo-api.3scale.net
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+  - number: 443
+    name: https
+    protocol: HTTPS
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule           # makes the gateway call it over TLS
+metadata:
+  name: backend-api
+  namespace: gateway-system
+spec:
+  host: echo-api.3scale.net
+  trafficPolicy:
+    tls:
+      mode: SIMPLE
+      sni: echo-api.3scale.net
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: backend-api
+  namespace: gateway-system
+spec:
+  parentRefs:
+  - name: ingress
+  hostnames:
+  - api.external.example.com
+  rules:
+  - filters:
+    - type: URLRewrite          # the outside API expects its own host name
+      urlRewrite:
+        hostname: echo-api.3scale.net
+    - type: RequestHeaderModifier   # do not send the API key outside
+      requestHeaderModifier:
+        remove:
+        - Authorization
+    backendRefs:
+    - group: networking.istio.io
+      kind: Hostname
+      name: echo-api.3scale.net
+      port: 443

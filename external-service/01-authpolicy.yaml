@@ -1,0 +1,31 @@
+# Requires an API key on HTTPRoute backend-api.
+# A key is a Secret labelled app=backend-api in kuadrant-system, the namespace of
+# the Kuadrant resource. Secrets in other namespaces are not accepted.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: backend-api
+  namespace: gateway-system
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: backend-api
+  rules:
+    authentication:
+      "api-key-users":
+        apiKey:
+          selector:
+            matchLabels:
+              app: backend-api
+        credentials:
+          authorizationHeader:
+            prefix: APIKEY
+    response:
+      success:
+        filters:
+          "identity":           # user name, for rate limits and usage metrics
+            json:
+              properties:
+                "userid":
+                  selector: auth.identity.metadata.annotations.secret\.kuadrant\.io/user-id
