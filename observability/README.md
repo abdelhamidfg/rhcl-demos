@@ -54,6 +54,5 @@ Apply only one of these:
 - **`allNamespaces: true`** in `02-identity-apikey.yaml` accepts matching key Secrets from
   any namespace, so anyone who can create a Secret can make a working key. For anything
   beyond a demo, remove it and keep the key Secrets in the Kuadrant resource's namespace.
-- **Support status.** The Connectivity Link 1.5 documentation covers TelemetryPolicy for
-  egress only, as Developer Preview. Check with Red Hat before using it in production.
-- The sample Gateway uses plain HTTP. Add a TLS listener for real use.
+ 
+ 
